@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
-  AlertTriangle, Box, Check, Coins, Crown, FolderTree, Globe, KeyRound, LayoutDashboard, LayoutGrid, Loader2, Palette,
+  AlertTriangle, Box, Check, Coins, Crown, FolderTree, Globe, KeyRound, LayoutDashboard, LayoutGrid, Loader2, Lock, Palette,
   Plus, QrCode, Salad, Search, Share2, ShieldCheck, Sparkles, Store, Trash2, Users, UtensilsCrossed, Wheat,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -14,9 +14,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import { fetchAll } from "@/modules/shared/core/lookups";
-import { EmptyState } from "@/modules/shared/ui/parts";
-import { getPermissionCatalogue, getRole, rolesApi, type IRole } from "../../core/api";
+import { EmptyState, PageHead } from "@/modules/shared/ui/parts";
+import { getPermissionCatalogue, getRole, rolesApi, type IAdminUser, type IRole } from "../../core/api";
 
 type Icon = React.ComponentType<{ className?: string }>;
 
@@ -30,9 +31,10 @@ const ACTION_ORDER = ["View", "Add", "Edit", "Delete"];
 const rank = (a: string) => ACTION_ORDER.indexOf(a) + 1 || 9;
 
 /** `Group.Action` strings -> groups with their actions: built from the server's catalogue, never hard-coded. */
-const parse = (catalogue: { permissions: string[] }[]) => {
+const parse = (catalogue: unknown) => {
   const out = new Map<string, string[]>();
-  for (const g of catalogue) for (const p of g.permissions) {
+  const list = Array.isArray(catalogue) ? (catalogue as { permissions?: unknown }[]) : [];
+  for (const g of list) for (const p of Array.isArray(g?.permissions) ? (g.permissions as string[]) : []) {
     const i = p.indexOf(".");
     const group = i < 0 ? p : p.slice(0, i);
     const action = i < 0 ? "" : p.slice(i + 1);
@@ -40,6 +42,17 @@ const parse = (catalogue: { permissions: string[] }[]) => {
   }
   return [...out.entries()].map(([group, actions]) => ({ group, actions: actions.sort((a, b) => rank(a) - rank(b)) }));
 };
+
+/** The ledger's columns; any other action (Activate, …) sits as a chip under its row's name. */
+const COLUMNS = ["View", "Add", "Edit", "Delete"] as const;
+/** Rows are grouped the way the side menu is, so a role reads like the console it opens. */
+const SECTION_OF: Record<string, string> = {
+  MenuCategories: "nav_menu", MenuItems: "nav_menu", Ingredients: "nav_menu", MenuItemIngredients: "nav_menu",
+  MenuItem3DModels: "nav_generation", ModelGenerationJobs: "nav_generation",
+  Restaurants: "nav_restaurant", MenuThemes: "nav_restaurant", RestaurantSocialLinks: "nav_restaurant", Tables: "nav_restaurant", QrCodes: "nav_restaurant",
+  AdminUsers: "nav_team", Roles: "nav_team",
+};
+const SECTION_ORDER = ["nav_menu", "nav_generation", "nav_restaurant", "nav_team", "perm_section_other"];
 
 const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((x) => b.has(x));
 
@@ -67,6 +80,11 @@ function RoleEditor({ role, onSaved, onDeleted, onDirty }: { role: IRole | null;
   const label = (g: string) => t(`perm_group_${g}`, { defaultValue: g.replace(/([a-z])([A-Z])/g, "$1 $2") });
   const needle = filter.trim().toLowerCase();
   const shown = groups.filter((g) => !needle || label(g.group).toLowerCase().includes(needle) || g.group.toLowerCase().includes(needle));
+  const sections = SECTION_ORDER.map((key) => {
+    const gs = shown.filter((g) => (SECTION_OF[g.group] ?? "perm_section_other") === key);
+    const all = gs.flatMap((g) => g.actions.map((a) => `${g.group}.${a}`));
+    return { key, groups: gs, total: all.length, on: all.filter((k) => perms.has(k)).length };
+  }).filter((x) => x.groups.length);
 
   const dirty = name !== (role?.name ?? "") || description !== (role?.description ?? "") || !sameSet(perms, initial);
   useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
@@ -152,50 +170,97 @@ function RoleEditor({ role, onSaved, onDeleted, onDirty }: { role: IRole | null;
         </div>
 
         {catalogue.isLoading ? (
-          <div className="grid gap-3 md:grid-cols-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>
+          <div className="space-y-2">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-11 rounded-xl" />)}</div>
         ) : shown.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">{t("no_results")}</p>
         ) : (
-          <div className="grid gap-3 md:grid-cols-2">
-            {shown.map(({ group, actions }) => {
-              const Ico = GROUP_ICONS[group] ?? KeyRound;
-              const have = actions.filter((a) => perms.has(`${group}.${a}`)).length;
-              const full = have === actions.length;
-              return (
-                <section key={group} className={cn("rounded-xl border p-3.5 transition-colors", have ? "border-primary/30 bg-primary/[0.04]" : "border-border bg-background")}>
-                  <div className="mb-3 flex items-center gap-2.5">
-                    <span className={cn("grid size-8 place-items-center rounded-lg", have ? "bg-primary/12 text-primary" : "bg-muted text-muted-foreground")}><Ico className="size-4" /></span>
-                    <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{label(group)}</h3>
-                    <button type="button" onClick={() => toggleGroup(group, actions)} className="rounded-md px-1.5 py-0.5 text-xs font-medium text-primary hover:bg-primary/10">
-                      {full ? t("clear") : t("all")}
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {actions.map((a) => {
-                      const on = perms.has(`${group}.${a}`);
-                      return (
-                        <button
-                          key={a}
-                          type="button"
-                          role="switch"
-                          aria-checked={on}
-                          disabled={locked.has(`${group}.${a}`) || (!on && cannotGrant(`${group}.${a}`))}
-                          title={locked.has(`${group}.${a}`) ? t("owner_permission_locked") : !on && cannotGrant(`${group}.${a}`) ? t("cannot_grant_permission") : undefined}
-                          onClick={() => toggle(group, a, actions)}
-                          className={cn(
-                            "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-80",
-                            on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
-                          )}
-                        >
-                          {on && <Check className="size-3.5" />}
-                          {t(`perm_${a.toLowerCase()}`, { defaultValue: a })}
+          <div className="perm-ledger overflow-hidden rounded-2xl border border-border">
+            {/* The column heads switch a whole action on or off for the rows in view. */}
+            <div className="perm-row sticky top-0 z-10 border-b border-border bg-muted/70 backdrop-blur-sm">
+              <span className="px-3 py-2.5 text-xs font-medium text-muted-foreground">{t("permission")}</span>
+              {COLUMNS.map((a) => {
+                const keys = shown.filter((g) => g.actions.includes(a)).map((g) => `${g.group}.${a}`);
+                const all = keys.length > 0 && keys.every((k) => perms.has(k));
+                return (
+                  <button
+                    key={a}
+                    type="button"
+                    disabled={!keys.length}
+                    onClick={() => mutate((n) => { for (const g of shown) if (g.actions.includes(a)) { if (all) { n.delete(`${g.group}.${a}`); if (a === "View") for (const x of g.actions) n.delete(`${g.group}.${x}`); } else if (!cannotGrant(`${g.group}.${a}`)) { n.add(`${g.group}.${a}`); if (a !== "View" && g.actions.includes("View") && !cannotGrant(`${g.group}.View`)) n.add(`${g.group}.View`); } } })}
+                    title={all ? t("perm_column_off") : t("perm_column_on")}
+                    className="grid place-items-center px-1 py-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:text-muted-foreground"
+                  >
+                    {t(`perm_${a.toLowerCase()}`, { defaultValue: a })}
+                  </button>
+                );
+              })}
+            </div>
+            {sections.map((sec) => (
+              <div key={sec.key}>
+                <div className="flex items-center gap-2 border-b border-border bg-[var(--souk-bin)]/50 px-3 py-2">
+                  <span className="text-xs font-semibold text-foreground">{t(sec.key)}</span>
+                  <span className="text-[0.6875rem] tabular-nums text-muted-foreground">{t("n_of_m", { n: sec.on, m: sec.total })}</span>
+                </div>
+                {sec.groups.map(({ group, actions }) => {
+                  const Ico = GROUP_ICONS[group] ?? KeyRound;
+                  const have = actions.filter((a) => perms.has(`${group}.${a}`)).length;
+                  const extra = actions.filter((a) => !COLUMNS.includes(a as (typeof COLUMNS)[number]));
+                  const cell = (a: string) => {
+                    const key = `${group}.${a}`;
+                    const on = perms.has(key);
+                    const isLocked = locked.has(key);
+                    const blocked = !on && cannotGrant(key);
+                    return (
+                      <button
+                        key={a}
+                        type="button"
+                        role="switch"
+                        aria-checked={on}
+                        aria-label={`${label(group)}: ${t(`perm_${a.toLowerCase()}`, { defaultValue: a })}`}
+                        disabled={isLocked || blocked}
+                        title={isLocked ? t("owner_permission_locked") : blocked ? t("cannot_grant_permission") : undefined}
+                        onClick={() => toggle(group, a, actions)}
+                        className={cn(
+                          "perm-cell relative grid size-7 place-items-center rounded-[8px] border transition-[background-color,border-color,transform] duration-150 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card disabled:cursor-not-allowed",
+                          on ? "border-primary bg-primary text-primary-foreground" : blocked ? "border-dashed border-border bg-transparent" : "border-input bg-card hover:border-primary/60",
+                        )}
+                      >
+                        {isLocked ? <Lock className="size-3" /> : on ? <Check className="size-4" strokeWidth={3} /> : null}
+                      </button>
+                    );
+                  };
+                  return (
+                    <div key={group} className={cn("perm-row border-b border-border last:border-b-0 transition-colors", have ? "bg-primary/[0.03]" : "bg-card")}>
+                      <div className="flex min-w-0 flex-col gap-1.5 px-3 py-2.5">
+                        <button type="button" onClick={() => toggleGroup(group, actions)} title={have === actions.length ? t("clear") : t("all")} className="flex min-w-0 items-center gap-2.5 rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                          <span className={cn("grid size-7 shrink-0 place-items-center rounded-lg", have ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}><Ico className="size-3.5" /></span>
+                          <span className="truncate text-sm font-medium text-foreground">{label(group)}</span>
                         </button>
-                      );
-                    })}
-                  </div>
-                </section>
-              );
-            })}
+                        {extra.length > 0 && (
+                          <span className="flex flex-wrap gap-1.5 ps-9">
+                            {extra.map((a) => {
+                              const key = `${group}.${a}`;
+                              const on = perms.has(key);
+                              return (
+                                <button key={a} type="button" role="switch" aria-checked={on} disabled={locked.has(key) || (!on && cannotGrant(key))} onClick={() => toggle(group, a, actions)} className={cn("inline-flex h-6 items-center gap-1 rounded-full border px-2 text-[0.6875rem] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-70", on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground")}>
+                                  {on && <Check className="size-3" />}
+                                  {t(`perm_${a.toLowerCase()}`, { defaultValue: a })}
+                                </button>
+                              );
+                            })}
+                          </span>
+                        )}
+                      </div>
+                      {COLUMNS.map((a) => (
+                        <span key={a} className="grid place-items-center">
+                          {actions.includes(a) ? cell(a) : <span aria-hidden className="h-px w-3 bg-border" />}
+                        </span>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
           </div>
         )}
       </div>
@@ -216,7 +281,11 @@ function RoleEditor({ role, onSaved, onDeleted, onDirty }: { role: IRole | null;
 /** Roles are bundles of permissions: a list on one side, the selected role's permission grid on the other. */
 export default function RolesPage() {
   const { t } = useTranslation();
+  const { hasPermission } = useHasPermission();
   const list = useQuery({ queryKey: ["roles", "all"], queryFn: () => fetchAll<IRole>("roles") });
+  // who holds each role (only when the team may be read): "3 members" beside a role name
+  const members = useQuery({ queryKey: ["admin-users", "all"], queryFn: () => fetchAll<IAdminUser>("admin-users"), enabled: hasPermission("AdminUsers.View") });
+  const countOf = (name: string) => (members.data ?? []).filter((u) => (u.roles ?? []).includes(name)).length;
   const [selected, setSelected] = useState<string | "new" | null>(null);
   const dirty = useRef(false);
   const setDirty = useCallback((d: boolean) => { dirty.current = d; }, []);
@@ -233,10 +302,7 @@ export default function RolesPage() {
 
   return (
     <section className="space-y-5">
-      <header>
-        <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">{t("team_roles")}</h1>
-        <p className="text-sm text-muted-foreground">{t("roles_desc")}</p>
-      </header>
+      <PageHead title={t("team_roles")} description={t("roles_desc")} />
 
       <div className="grid items-start gap-5 lg:grid-cols-[19rem_minmax(0,1fr)]">
         <aside className="space-y-2 lg:sticky lg:top-4">
@@ -263,7 +329,7 @@ export default function RolesPage() {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-foreground">{r.name}</span>
-                        <span className="block truncate text-xs text-muted-foreground">{r.description || "—"}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{members.data ? t("n_members", { count: countOf(r.name) }) : r.description || "—"}</span>
                       </span>
                     </button>
                   </li>

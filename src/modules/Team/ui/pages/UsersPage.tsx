@@ -7,7 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { strOrNull } from "@/helpers/body";
 import { activeFilter } from "@/modules/shared/core/filters";
 import { fetchAll } from "@/modules/shared/core/lookups";
-import { Crown } from "lucide-react";
+import { Crown, Mail, Phone } from "lucide-react";
+import { CardShell } from "@/components/common/ResourceCards";
+import { cn } from "@/lib/utils";
 import useAuthStore from "@/modules/Auth/core/store/AuthStore";
 import { myRoles } from "@/modules/Auth/core/permissions";
 import { getRole, usersApi, type IAdminUser, type IRole } from "../../core/api";
@@ -50,7 +52,48 @@ export default function UsersPage() {
     <ResourcePage<IAdminUser>
       permissionGroup="AdminUsers"
       title="team_users"
+      description={t("users_desc")}
       api={usersApi}
+      cardGridClassName="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-4"
+      renderCard={(u, { actions, index }) => {
+        const owner = isOwnerUser(u);
+        return (
+          <CardShell index={index} active={u.isActive} actions={actions}>
+            <div className="flex flex-1 flex-col gap-4 p-5">
+              <div className="flex items-center gap-3.5">
+                <span className="relative shrink-0">
+                  <span aria-hidden className={cn("grid size-14 place-items-center rounded-2xl font-display text-lg font-semibold", owner ? "bg-primary text-primary-foreground" : "bg-[var(--souk-bin)] text-primary")}>{initials(u.fullName)}</span>
+                  <span aria-hidden className={cn("absolute -bottom-0.5 -end-0.5 size-3.5 rounded-full border-2 border-card", u.isActive ? "bg-success" : "bg-muted-foreground/50")} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-base font-semibold text-foreground">{u.fullName}</span>
+                  {u.isPrimary ? (
+                    <span className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-terracotta"><Crown className="size-3.5" />{t("primary_admin")}</span>
+                  ) : (
+                    <span className={cn("mt-0.5 block text-xs", u.isActive ? "text-success" : "text-muted-foreground")}>{u.isActive ? t("active") : t("inactive")}</span>
+                  )}
+                </span>
+              </div>
+              <dl className="space-y-1.5 text-sm">
+                <div className="flex min-w-0 items-center gap-2 text-muted-foreground"><Mail className="size-3.5 shrink-0" /><bdi dir="ltr" className="truncate text-foreground">{u.email || "—"}</bdi></div>
+                <div className="flex min-w-0 items-center gap-2 text-muted-foreground"><Phone className="size-3.5 shrink-0" /><bdi dir="ltr" className="truncate tabular-nums text-foreground">{u.phoneNumber || "—"}</bdi></div>
+              </dl>
+              <div className="mt-auto flex flex-wrap gap-1.5 border-t border-dashed border-border pt-3.5">
+                {(u.roles ?? []).length ? (
+                  u.roles.map((r) => (
+                    <span key={r} className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium", isOwnerRole(r) ? "bg-primary/10 text-primary" : "bg-muted text-foreground")}>
+                      {isOwnerRole(r) && <Crown className="size-3" />}
+                      {r}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-xs text-muted-foreground">{t("no_roles_yet")}</span>
+                )}
+              </div>
+            </div>
+          </CardShell>
+        );
+      }}
       deleteLabel="fullName"
       columns={[
         {
