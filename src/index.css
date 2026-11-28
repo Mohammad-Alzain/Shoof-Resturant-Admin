@@ -888,3 +888,77 @@ tbody > tr:hover {
 @keyframes dish-settle { from { transform: translateY(10px); } }
 .dish-card--off img { filter: grayscale(0.55) brightness(0.92); }
 @media (prefers-reduced-motion: reduce) { .dish-card { animation: none; } }
+
+/* ------------------------------------------------------------------
+   Tables & QR: each table is the printed tent that stands on it. The card leans back a little (it is
+   folded, standing), casts a soft floor shadow, and rises when pointed at. A switched-off table's tent
+   lies flatter and fades. Same paper and burgundy crown as the printed sheet.
+   ------------------------------------------------------------------ */
+.table-tent {
+  position: relative;
+  perspective: 900px;
+  padding-bottom: 0.875rem;
+}
+.table-tent::after {
+  content: "";
+  position: absolute;
+  inset-inline: 12%;
+  bottom: 0;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(38 28 26 / 0.26), transparent);
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.45s;
+}
+.table-tent-card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--souk-paper);
+  transform: rotateX(7deg);
+  transform-origin: 50% 100%;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 18px 26px -22px rgb(38 28 26 / 0.55);
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), filter 0.45s, opacity 0.45s;
+}
+.group\/tent:hover .table-tent-card,
+.group\/tent:focus-within .table-tent-card {
+  transform: rotateX(0deg) translateY(-4px);
+}
+.group\/tent:hover .table-tent::after {
+  transform: scaleX(0.86);
+  opacity: 0.75;
+}
+.table-tent.is-off .table-tent-card {
+  transform: rotateX(24deg);
+  filter: grayscale(0.85);
+  opacity: 0.62;
+}
+.table-tent-empty {
+  border: 1.5px dashed var(--input);
+  background: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--primary) 5%, transparent) 7px 8px);
+}
+.dark .table-tent::after {
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), transparent);
+}
+.dark .table-tent-card {
+  box-shadow: 0 18px 26px -22px rgb(0 0 0 / 0.8);
+}
+@media (prefers-reduced-motion: reduce) {
+  .table-tent-card,
+  .table-tent::after {
+    transition: none;
+  }
+}
+
+/* Themes: the stand where the day and night menus are on show. Daylight is ivory paper; the night stand is espresso. */
+.theme-stand.is-day {
+  background: radial-gradient(120% 80% at 50% 110%, color-mix(in srgb, var(--terracotta) 10%, transparent), transparent 60%), var(--souk-bin);
+}
+.theme-stand.is-night {
+  background: radial-gradient(120% 80% at 50% 110%, rgb(233 196 106 / 0.12), transparent 60%), #261c1a;
+  border-color: #3a2a26;
+  --foreground: #f3e9dc;
+  --muted-foreground: #cbb9ac;
+  --card: #3a2a26;
+  --primary: #f3e9dc;
+  --accent: #3a2a26;
+}

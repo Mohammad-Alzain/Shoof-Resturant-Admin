@@ -7,6 +7,7 @@ import DetailModal from "@/components/common/Modal/DetailModal";
 import type { Columns, Filter } from "@/components/common/DataTable/interfaces/DataTableProps";
 import type { FieldProps } from "@/components/common/Fields/interfaces/FieldProps";
 import { Badge } from "@/components/ui/badge";
+import { PageHead } from "@/modules/shared/ui/parts";
 export { RowAction } from "@/components/common/DataTable/components/Actions/ActionsRow";
 import type { createCrudApi } from "@/Api/crud";
 import type { DataParams } from "@/Api/types";
@@ -56,6 +57,8 @@ export interface ResourcePageProps<T extends { id: string | number }> {
   cardGridClassName?: string;
   /** Rendered between the page title and the table (e.g. quick filter chips). */
   belowTitle?: React.ReactNode;
+  /** One sentence under the title saying what the page is for. */
+  description?: React.ReactNode;
 }
 
 /** Active / inactive pill used by most lists. */
@@ -90,9 +93,7 @@ export function ResourcePage<T extends { id: string | number }>(props: ResourceP
 
   return (
     <section className="space-y-5">
-      <header>
-        <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">{t(props.title)}</h1>
-      </header>
+      <PageHead title={t(props.title)} description={props.description} />
       {props.belowTitle}
       <div className={props.renderCard ? "" : "rounded-xl border border-border bg-card p-4 shadow-card"}>
         <DataTable

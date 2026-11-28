@@ -119,6 +119,23 @@ export function QuotaStrip({ className, compact }: { className?: string; compact
   );
 }
 
+/**
+ * Every page opens the same way: its name (the page's one heading), a sentence saying what the page is for, and the
+ * page's own actions at the end edge. On phones the actions drop under the text.
+ */
+export function PageHead({ title, description, actions, children }: { title: string; description?: React.ReactNode; actions?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="min-w-0 max-w-3xl space-y-1.5">
+        <h1 className="text-balance font-display text-[1.625rem] font-semibold leading-tight tracking-tight text-foreground sm:text-[1.875rem]">{title}</h1>
+        {description && <p className="text-pretty text-[0.9375rem] leading-relaxed text-muted-foreground">{description}</p>}
+        {children}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </header>
+  );
+}
+
 /** Empty state with an icon, a sentence and (optionally) the next action. */
 export function EmptyState({ icon: Icon, title, hint, action }: { icon: React.ComponentType<{ className?: string }>; title: string; hint?: string; action?: React.ReactNode }) {
   return (
