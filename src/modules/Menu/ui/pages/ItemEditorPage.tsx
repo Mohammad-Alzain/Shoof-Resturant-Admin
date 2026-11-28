@@ -7,7 +7,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Box, EyeOff, Image as ImageIcon, Loader2, Plus, RefreshCw, Rotate3d, Smartphone, Sparkles, Trash2, Wheat, WandSparkles } from "lucide-react";
+import { ArrowLeft, Box, EyeOff, Image as ImageIcon, ImagePlus, Loader2, Plus, RefreshCw, Rotate3d, Search, Smartphone, Sparkles, Trash2, Wheat, WandSparkles, XCircle } from "lucide-react";
 import { LangSwitch, type Lang } from "@/components/common/LangSwitch";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -113,10 +113,10 @@ export default function ItemEditorPage() {
                 ) : (
                   <span className="souk-bin-fill--bare grid size-24 shrink-0 place-items-center rounded-2xl text-muted-foreground sm:size-28"><ImageIcon className="size-7" /></span>
                 )}
-                <div className="min-w-0 flex-1">
+                <div className="min-w-[12rem] flex-1">
                   <p className="text-sm text-muted-foreground">{it.menuCategoryName}</p>
                   <h1 className="mt-0.5 truncate font-display text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">{it.name}</h1>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <div className="mt-3 flex flex-wrap items-center gap-2 whitespace-nowrap">
                     <span className="rounded-full bg-[#fbf5e9] px-3 py-1 text-sm font-semibold tabular-nums text-[#261c1a] shadow-sm ring-1 ring-border"><bdi>{formatPrice(it.price, cur, i18n.language)}</bdi></span>
                     <Badge variant={it.isActive ? "success" : "secondary"} appearance="light" size="md">{it.isActive ? t("visible_to_guests") : t("hidden_from_guests")}</Badge>
                     <Badge variant={has3d ? "success" : "warning"} appearance="light" size="md" className="gap-1">
@@ -129,7 +129,7 @@ export default function ItemEditorPage() {
                     </Badge>
                   </div>
                 </div>
-                <Link to={"/dashboard/menu/preview" as never} className="inline-flex items-center gap-2 rounded-xl border border-border bg-card/80 px-3.5 py-2 text-sm font-medium text-foreground backdrop-blur-sm transition-colors hover:bg-accent">
+                <Link to={"/dashboard/menu/preview" as never} className="inline-flex w-full items-center justify-center gap-2 rounded-xl sm:w-auto border border-border bg-card/80 px-3.5 py-2 text-sm font-medium text-foreground backdrop-blur-sm transition-colors hover:bg-accent">
                   <Smartphone className="size-4" />
                   {t("menu_preview")}
                 </Link>
@@ -309,57 +309,101 @@ function PhotosTab({ item }: { item: IItem }) {
       onDone: refresh,
     });
 
+  // A file dropped on an empty slot is uploaded as if picked (same checks as the picker: type and 5 MB).
+  const [over, setOver] = useState(false);
+  const takeDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setOver(false);
+    const f = e.dataTransfer.files?.[0];
+    if (!f || full || !can("MenuItems.Edit")) return;
+    const ext = "." + (f.name.split(".").pop() ?? "").toLowerCase();
+    if (![".jpg", ".jpeg", ".png", ".webp"].includes(ext)) return void toast.error(t("file_type_not_accepted", { name: f.name }));
+    if (f.size > 5 * 1024 * 1024) return void toast.error(t("file_too_large", { name: f.name, size: 5 }));
+    upload.mutate(f);
+  };
+  const empty = Math.max(0, 5 - used);
+  const failed = jobs.all.filter((j) => j.status === JobStatus.Failed).slice(0, 2);
+
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="rounded-full bg-muted px-3 py-1 text-sm font-medium tabular-nums">{used} / 5</span>
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-card sm:p-4">
+        <div className="me-auto flex items-center gap-3">
+          <span className="flex gap-1" aria-label={t("photos_used", { n: used })}>
+            {Array.from({ length: 5 }, (_, i) => <span key={i} aria-hidden className={cn("h-2 w-5 rounded-full transition-colors", i < imgs.length ? "bg-primary" : i < used ? "bg-terracotta/60" : "bg-muted")} />)}
+          </span>
+          <span className="text-sm tabular-nums text-muted-foreground">{t("photos_n_of_5", { n: used })}</span>
+        </div>
         <Can permission="MenuItems.Edit"><FilePickButton accept=".jpg,.jpeg,.png,.webp" label={t("upload_photo")} busy={upload.isPending} disabled={full} onPick={(f) => upload.mutate(f)} /></Can>
         <Can permission="ModelGenerationJobs.Add"><Button type="button" variant="primary" disabled={full || noQuota || gen.isPending} onClick={() => gen.mutate()}>
           {gen.isPending ? <Loader2 className="animate-spin" /> : <WandSparkles />}
           {t("generate_ai_photo")}
         </Button></Can>
-        {full && <span className="text-xs text-muted-foreground">{t("photos_limit")}</span>}
-        <QuotaStrip compact className="ms-auto" />
       </div>
+      {full && <p className="text-xs text-muted-foreground">{t("photos_limit")}</p>}
 
-      {imgs.length === 0 && jobs.active.length === 0 ? (
-        <EmptyState icon={ImageIcon} title={t("no_photos")} hint={t("no_photos_hint")} />
-      ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
-          {imgs.map((im, i) => (
-            <figure key={im.id} className="group/ph relative overflow-hidden rounded-2xl border border-border bg-card shadow-card">
-              <img src={im.url} alt={im.caption ?? ""} loading="lazy" className="aspect-square w-full object-cover" />
-              {i === 0 && <Badge variant="primary" size="sm" className="absolute start-2 top-2">{t("primary_photo")}</Badge>}
-              <figcaption className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
-                <span className="min-w-0">
-                  <span className="block truncate font-medium text-foreground">{im.caption || t(SRC_KEY[im.source] ?? "photo_uploaded")}</span>
-                  <span className="text-muted-foreground">{t(SRC_KEY[im.source] ?? "photo_uploaded")}</span>
-                </span>
-              </figcaption>
-              <div className="absolute end-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover/ph:opacity-100 pointer-coarse:opacity-100">
-                <Can permission="ModelGenerationJobs.Add"><button type="button" aria-label={t("create_variant")} title={t("create_variant")} disabled={full || noQuota} onClick={() => variant(im.id)} className="grid size-8 place-items-center rounded-lg bg-card/95 text-foreground shadow-sm hover:bg-accent disabled:opacity-40">
-                  <Sparkles className="size-4" />
-                </button></Can>
-                <Can permission="MenuItems.Edit"><button type="button" aria-label={t("delete")} onClick={() => remove(im.id)} className="grid size-8 place-items-center rounded-lg bg-card/95 text-destructive shadow-sm hover:bg-destructive/10">
-                  <Trash2 className="size-4" />
-                </button></Can>
-              </div>
-            </figure>
-          ))}
-          {jobs.active.map((j) => (
-            <div key={j.id} className="grid aspect-square place-items-center rounded-2xl border border-dashed border-primary/40 bg-primary/5 text-center">
-              <div className="space-y-2">
-                <Loader2 className="mx-auto size-6 animate-spin text-primary" />
-                <p className="text-xs font-medium text-foreground">{t("job_generating")}</p>
-                <JobBadge job={j} />
-              </div>
+      {/* Five places for photos: the first is the one guests see first, so it is the largest. */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:grid-rows-2">
+        {imgs.map((im, i) => (
+          <figure key={im.id} className={cn("group/ph relative overflow-hidden rounded-2xl bg-[var(--souk-bin)] shadow-card", i === 0 && "col-span-2 row-span-2")}>
+            <img src={im.url} alt={im.caption ?? ""} loading="lazy" className="aspect-square size-full object-cover transition-transform duration-500 group-hover/ph:scale-[1.03]" />
+            <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#261c1a]/80 to-transparent" />
+            {i === 0 && <span className="absolute start-3 top-3 rounded-full bg-[#fbf5e9]/92 px-2.5 py-1 text-xs font-semibold text-[#541f2d] shadow-sm">{t("primary_photo")}</span>}
+            <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 text-[#fbf5e9]">
+              <span className="min-w-0">
+                <span className={cn("block truncate font-medium", i === 0 ? "text-sm" : "text-xs")}>{im.caption || t(SRC_KEY[im.source] ?? "photo_uploaded")}</span>
+                {im.caption && <span className="block text-[0.6875rem] opacity-80">{t(SRC_KEY[im.source] ?? "photo_uploaded")}</span>}
+              </span>
+            </figcaption>
+            <div className="absolute end-2 top-2 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/ph:opacity-100 pointer-coarse:opacity-100">
+              <Can permission="ModelGenerationJobs.Add"><button type="button" aria-label={t("create_variant")} title={t("create_variant")} disabled={full || noQuota} onClick={() => variant(im.id)} className="grid size-8 place-items-center rounded-lg bg-card/95 text-foreground shadow-sm hover:bg-accent disabled:opacity-40">
+                <Sparkles className="size-4" />
+              </button></Can>
+              <Can permission="MenuItems.Edit"><button type="button" aria-label={t("delete")} onClick={() => remove(im.id)} className="grid size-8 place-items-center rounded-lg bg-card/95 text-destructive shadow-sm hover:bg-destructive/10">
+                <Trash2 className="size-4" />
+              </button></Can>
             </div>
-          ))}
-        </div>
-      )}
-      {jobs.all.filter((j) => j.status === JobStatus.Failed).slice(0, 2).map((j) => (
-        <p key={j.id} role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">{j.errorMessage}</p>
+          </figure>
+        ))}
+        {jobs.active.map((j, k) => (
+          <div key={j.id} className={cn("relative grid aspect-square place-items-center overflow-hidden rounded-2xl border border-terracotta/30 bg-terracotta/[0.06] text-center", imgs.length === 0 && k === 0 && "col-span-2 row-span-2")}>
+            <span aria-hidden className="absolute inset-0 animate-pulse bg-gradient-to-br from-transparent via-terracotta/10 to-transparent motion-reduce:hidden" />
+            <div className="relative space-y-2">
+              <WandSparkles className="mx-auto size-6 text-terracotta" />
+              <p className="text-xs font-medium text-foreground">{t("photo_being_made")}</p>
+              <JobBadge job={j} />
+            </div>
+          </div>
+        ))}
+        {Array.from({ length: empty }, (_, k) => {
+          const big = used === 0 && k === 0;
+          return (
+            <button
+              key={`slot-${k}`}
+              type="button"
+              disabled={!can("MenuItems.Edit") || upload.isPending}
+              onClick={() => document.querySelector<HTMLInputElement>('input[type="file"][accept=".jpg,.jpeg,.png,.webp"]')?.click()}
+              onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+              onDragLeave={() => setOver(false)}
+              onDrop={takeDrop}
+              className={cn(
+                "souk-hatch grid aspect-square place-items-center rounded-2xl border-2 border-dashed text-center text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default",
+                over ? "border-primary text-primary" : "border-input hover:border-primary/50 hover:text-foreground",
+                big && "col-span-2 row-span-2",
+              )}
+            >
+              <span className="flex flex-col items-center gap-1.5 px-3">
+                {upload.isPending && k === 0 ? <Loader2 className="size-5 animate-spin" /> : <ImagePlus className={big ? "size-8" : "size-5"} />}
+                <span className={cn("font-medium", big ? "text-sm" : "text-[0.6875rem]")}>{big ? t("first_photo_drop") : t("drop_photo")}</span>
+                {big && <span className="max-w-[16rem] text-xs">{t("no_photos_hint")}</span>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {failed.map((j) => (
+        <p key={j.id} role="alert" className="flex items-start gap-2 rounded-xl bg-destructive/[0.06] px-3 py-2.5 text-xs text-destructive"><XCircle className="mt-px size-4 shrink-0" />{j.errorMessage}</p>
       ))}
+      <QuotaStrip compact />
     </div>
   );
 }
@@ -370,8 +414,6 @@ function IngredientsTab({ item }: { item: IItem }) {
   const qc = useQueryClient();
   const attached = useItemIngredients(item.id);
   const library = useQuery({ queryKey: ["ingredients", "all"], queryFn: () => fetchAll<IIngredient>("ingredients") });
-  const [pick, setPick] = useState("");
-  const [fresh, setFresh] = useState("");
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["menu-item-ingredients"] });
     qc.invalidateQueries({ queryKey: ["ingredients"] });
@@ -379,64 +421,123 @@ function IngredientsTab({ item }: { item: IItem }) {
   const taken = new Set((attached.data ?? []).map((a) => a.ingredientId));
   const free = (library.data ?? []).filter((i) => !taken.has(i.id));
 
-  const attach = useMutation({ mutationFn: (ingredientId: string) => itemIngredientsApi.create({ menuItemId: item.id, ingredientId, note: null, isRemovable: true }), onSuccess: () => { setPick(""); refresh(); } });
+  const attach = useMutation({ mutationFn: (ingredientId: string) => itemIngredientsApi.create({ menuItemId: item.id, ingredientId, note: null, isRemovable: true }), onSuccess: refresh });
   const create = useMutation({
     mutationFn: async (name: string) => {
       const ing = await ingredientsApi.create({ nameEn: name, nameAr: null, descriptionEn: null, descriptionAr: null });
       return itemIngredientsApi.create({ menuItemId: item.id, ingredientId: ing.id, note: null, isRemovable: true });
     },
-    onSuccess: () => { setFresh(""); refresh(); },
+    onSuccess: refresh,
   });
   const patch = useMutation({ mutationFn: (v: { id: string; note: string | null; isRemovable: boolean }) => itemIngredientsApi.update({ id: v.id, body: { note: v.note, isRemovable: v.isRemovable } }), onSuccess: refresh });
   const detach = useMutation({ mutationFn: (id: string) => itemIngredientsApi.remove(id), onSuccess: refresh });
 
+  // One field does both: type, then pick a library ingredient from the list, or press Enter to create the typed one.
+  const [q, setQ] = useState("");
+  const [openList, setOpenList] = useState(false);
+  const needle = q.trim().toLowerCase();
+  const matches = free.filter((i) => !needle || i.name.toLowerCase().includes(needle)).slice(0, 8);
+  const exact = (library.data ?? []).find((i) => i.name.trim().toLowerCase() === needle);
+  const add = (id?: string) => {
+    if (id) attach.mutate(id, { onSuccess: () => setQ("") });
+    else if (q.trim() && can("Ingredients.Add")) create.mutate(q.trim(), { onSuccess: () => setQ("") });
+  };
+  const rows = attached.data ?? [];
+
   return (
-    <div className="max-w-3xl space-y-5">
-      <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-card p-4 shadow-card">
-        <label className="min-w-52 flex-1 flex flex-col gap-2 text-xs font-medium text-muted-foreground">
-          {t("add_from_library")}
-          <select value={pick} onChange={(e) => setPick(e.target.value)} className="block h-[42px] w-full rounded-md border border-input bg-background px-3 text-sm text-foreground">
-            <option value="">{t("select")}</option>
-            {free.map((i) => (
-              <option key={i.id} value={i.id}>{i.name}</option>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="space-y-4">
+        <Can permission="MenuItemIngredients.Add">
+          <div className="relative">
+            <Search className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={q}
+              onChange={(e) => { setQ(e.target.value); setOpenList(true); }}
+              onFocus={() => setOpenList(true)}
+              onBlur={() => setTimeout(() => setOpenList(false), 150)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  add(exact && !taken.has(exact.id) ? exact.id : matches.length === 1 && needle ? matches[0].id : undefined);
+                }
+                if (e.key === "Escape") setOpenList(false);
+              }}
+              maxLength={150}
+              role="combobox"
+              aria-expanded={openList}
+              aria-autocomplete="list"
+              placeholder={t("ingredient_add_placeholder")}
+              className="h-12 rounded-2xl ps-10 text-[0.9375rem]"
+            />
+            {(attach.isPending || create.isPending) && <Loader2 className="absolute end-3.5 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
+            {openList && (matches.length > 0 || (needle && !exact)) && (
+              <ul role="listbox" className="absolute inset-x-0 top-full z-20 mt-1.5 max-h-72 overflow-y-auto rounded-2xl border border-border bg-popover p-1.5 shadow-[0_18px_40px_-18px_rgb(38_28_26/0.5)]">
+                {matches.map((i) => (
+                  <li key={i.id}>
+                    <button type="button" role="option" aria-selected={false} onMouseDown={(e) => e.preventDefault()} onClick={() => add(i.id)} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-start text-sm hover:bg-muted">
+                      <span className="grid size-7 shrink-0 place-items-center rounded-full border border-dashed border-terracotta/50 text-xs font-semibold text-terracotta">{i.name.charAt(0)}</span>
+                      <span className="min-w-0 flex-1 truncate text-foreground">{i.name}</span>
+                      <Plus className="size-4 text-muted-foreground" />
+                    </button>
+                  </li>
+                ))}
+                {needle && !exact && (
+                  <li className={matches.length ? "mt-1 border-t border-border pt-1" : ""}>
+                    <Can permission="Ingredients.Add" fallback={<p className="px-3 py-2 text-xs text-muted-foreground">{t("no_results")}</p>}>
+                      <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => add()} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-start text-sm text-primary hover:bg-primary/[0.06]">
+                        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10"><Plus className="size-4" /></span>
+                        <span className="min-w-0 flex-1 truncate">{t("create_ingredient_named", { name: q.trim() })}</span>
+                        <kbd className="rounded border border-border px-1.5 text-[0.625rem] text-muted-foreground">Enter</kbd>
+                      </button>
+                    </Can>
+                  </li>
+                )}
+              </ul>
+            )}
+          </div>
+        </Can>
+
+        {rows.length === 0 ? (
+          <EmptyState icon={Wheat} title={t("no_ingredients")} hint={t("no_ingredients_hint")} />
+        ) : (
+          <ul className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+            {rows.map((a, i) => (
+              <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-dashed border-border px-4 py-3 last:border-b-0">
+                <span className="w-6 text-xs tabular-nums text-muted-foreground">{(i + 1).toLocaleString()}</span>
+                <span className="min-w-28 flex-1 font-medium text-foreground">{a.ingredientName}</span>
+                <Input defaultValue={a.note ?? ""} placeholder={t("ingredient_note")} maxLength={200} disabled={!can("MenuItemIngredients.Edit")} onBlur={(e) => e.target.value !== (a.note ?? "") && patch.mutate({ id: a.id, note: strOrNull(e.target.value), isRemovable: a.isRemovable })} className="h-9 w-full sm:w-48" />
+                <label className="flex items-center gap-2 text-xs text-muted-foreground" title={t("removable_hint")}>
+                  <Switch checked={a.isRemovable} disabled={!can("MenuItemIngredients.Edit")} onCheckedChange={(on) => patch.mutate({ id: a.id, note: a.note ?? null, isRemovable: on })} aria-label={`${t("removable")}: ${a.ingredientName}`} />
+                  {t("removable")}
+                </label>
+                <Button type="button" variant="ghost" size="icon" aria-label={`${t("delete")}: ${a.ingredientName}`} disabled={!can("MenuItemIngredients.Delete")} onClick={() => detach.mutate(a.id)} className="hover:text-destructive">
+                  <Trash2 className="size-4" />
+                </Button>
+              </li>
             ))}
-          </select>
-        </label>
-        <Can permission="MenuItemIngredients.Add"><Button type="button" variant="primary" disabled={!pick || attach.isPending} onClick={() => attach.mutate(pick)}>
-          <Plus />
-          {t("add")}
-        </Button></Can>
-        <span className="mx-1 hidden h-8 w-px bg-border sm:block" aria-hidden />
-        <label className="min-w-44 flex-1 flex flex-col gap-2 text-xs font-medium text-muted-foreground">
-          {t("new_ingredient")}
-          <Input value={fresh} onChange={(e) => setFresh(e.target.value)} maxLength={150} placeholder={t("name_en")} className="h-[42px]" />
-        </label>
-        <Can permission="Ingredients.Add"><Button type="button" variant="outline" disabled={!fresh.trim() || create.isPending} onClick={() => create.mutate(fresh.trim())}>
-          {create.isPending ? <Loader2 className="animate-spin" /> : <Plus />}
-          {t("create_and_add")}
-        </Button></Can>
+          </ul>
+        )}
       </div>
 
-      {(attached.data ?? []).length === 0 ? (
-        <EmptyState icon={Wheat} title={t("no_ingredients")} hint={t("no_ingredients_hint")} />
-      ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-card">
-          {(attached.data ?? []).map((a) => (
-            <li key={a.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-              <span className="min-w-32 flex-1 font-medium text-foreground">{a.ingredientName}</span>
-              <Input defaultValue={a.note ?? ""} placeholder={t("ingredient_note")} maxLength={200} onBlur={(e) => e.target.value !== (a.note ?? "") && patch.mutate({ id: a.id, note: strOrNull(e.target.value), isRemovable: a.isRemovable })} className="h-9 w-48" />
-              <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Switch checked={a.isRemovable} disabled={!can("MenuItemIngredients.Edit")} onCheckedChange={(on) => patch.mutate({ id: a.id, note: a.note ?? null, isRemovable: on })} aria-label={t("removable")} />
-                {t("removable")}
-              </label>
-              <Button type="button" variant="ghost" size="icon" aria-label={t("delete")} disabled={!can("MenuItemIngredients.Delete")} onClick={() => detach.mutate(a.id)} className="hover:text-destructive">
-                <Trash2 className="size-4" />
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="text-xs text-muted-foreground">{t("ingredients_regen_hint")}</p>
+      {/* What the guest reads under the dish: the ingredients in order, the ones they can ask to leave out marked. */}
+      <aside className="rounded-2xl border border-dashed border-border p-5">
+        <p className="mb-3 text-sm font-semibold text-foreground">{t("guest_reads")}</p>
+        {rows.length ? (
+          <p className="text-sm leading-loose text-muted-foreground">
+            {rows.map((a, i) => (
+              <span key={a.id}>
+                <span className={a.isRemovable ? "text-foreground underline decoration-dotted decoration-terracotta underline-offset-4" : "text-foreground"}>{a.ingredientName}</span>
+                {a.note && <span className="text-muted-foreground"> ({a.note})</span>}
+                {i < rows.length - 1 && <span>{t("list_sep")}</span>}
+              </span>
+            ))}
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">—</p>
+        )}
+        <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{t("removable_legend")}</p>
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{t("ingredients_regen_hint")}</p>
+      </aside>
     </div>
   );
 }
