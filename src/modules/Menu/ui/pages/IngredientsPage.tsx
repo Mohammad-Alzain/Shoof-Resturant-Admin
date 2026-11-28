@@ -2,7 +2,8 @@ import { Can } from "@/components/common/Can";
 import NiceModal from "@ebay/nice-modal-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Pencil } from "lucide-react";
+import { Pencil, Wheat } from "lucide-react";
+import { CardShell } from "@/components/common/ResourceCards";
 import { z } from "zod";
 import { FieldTypes } from "@/components/common/Fields/Enums/Field";
 import FormModal from "@/components/common/Modal/FormModal";
@@ -48,7 +49,22 @@ export default function IngredientsPage() {
     <ResourcePage<IIngredient>
       permissionGroup="Ingredients"
       title="ingredients"
+      description={t("ingredients_desc")}
       api={ingredientsApi}
+      cardGridClassName="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3"
+      renderCard={(i, { actions, index }) => (
+        <CardShell index={index} actions={actions}>
+          <div className="flex flex-1 items-start gap-3 p-4">
+            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full border border-dashed border-terracotta/50 bg-[var(--souk-bin)] font-display text-base font-semibold text-terracotta">
+              {i.name.trim().charAt(0) || <Wheat className="size-4" />}
+            </span>
+            <span className="min-w-0 flex-1 pt-0.5">
+              <span className="block truncate font-semibold text-foreground">{i.name}</span>
+              <span className={i.description ? "mt-0.5 line-clamp-2 block text-[0.8125rem] leading-relaxed text-muted-foreground" : "mt-0.5 block text-[0.8125rem] italic text-muted-foreground/70"}>{i.description || t("no_description")}</span>
+            </span>
+          </div>
+        </CardShell>
+      )}
       deleteLabel="name"
       filters={[{ name: "unusedOnly", control: FieldTypes.select, label: t("usage_filter"), options: [{ value: true, label: t("unused_only") }] }]}
       canEdit={() => false}
