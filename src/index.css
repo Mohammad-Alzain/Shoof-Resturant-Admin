@@ -962,3 +962,13 @@ tbody > tr:hover {
   --primary: #f3e9dc;
   --accent: #3a2a26;
 }
+
+/* A dish without a photo: the bin colour with a faint burgundy hatch (never a stock image). */
+.souk-hatch {
+  background: repeating-linear-gradient(135deg, transparent 0 9px, color-mix(in srgb, var(--primary) 7%, transparent) 9px 10px), var(--souk-bin);
+}
+
+/* Generation jobs: each job is a ticket on the pass; a failed one is hot, like the home's hot ticket. */
+.job-ticket.is-hot {
+  box-shadow: inset 0 3px 0 var(--destructive), 0 1px 2px 0 rgb(38 28 26 / 6%), 0 12px 28px -16px rgb(38 28 26 / 22%);
+}

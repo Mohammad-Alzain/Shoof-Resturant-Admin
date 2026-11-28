@@ -82,7 +82,7 @@ export default function RestaurantProfilePage() {
             <Can permission="Restaurants.Edit">
               <FilePickButton accept=".jpg,.jpeg,.png,.webp" label={logo ? t("change_logo") : t("upload_logo")} onPick={(f) => uploadRestaurantLogo(restaurant.id, f).then(() => { refresh(); toast.success(t("success_update")); })} size="sm" className="border-current/30 bg-transparent text-current hover:bg-current/10" />
             </Can>
-            <Link to={"/restaurant/themes" as never} className="inline-flex h-8 items-center gap-1.5 rounded-[10px] px-3 text-xs font-medium text-current underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current">
+            <Link to={"/dashboard/restaurant/themes" as never} className="inline-flex h-8 items-center gap-1.5 rounded-[10px] px-3 text-xs font-medium text-current underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current">
               <Palette className="size-3.5" />
               {t("change_menu_colours")}
             </Link>
