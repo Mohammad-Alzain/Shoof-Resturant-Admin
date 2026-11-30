@@ -46,11 +46,20 @@ export function useNotificationsRealtime() {
       toast(n.title, { description: n.body ?? undefined });
       refresh();
     });
-    connection.onreconnected(refresh);
+    // The pager board listens on the same hub: the message is a hint, the board reads the orders again.
+    const pager = () => {
+      client.invalidateQueries({ queryKey: ["pager-orders"] });
+    };
+    connection.on("pagerOrderChanged", pager);
+    connection.onreconnected(() => {
+      refresh();
+      pager();
+    });
 
     connection.start().catch(() => undefined); // offline or hub unreachable: the inbox still works by polling on focus
     return () => {
       connection.off("notificationReceived");
+      connection.off("pagerOrderChanged");
       connection.stop().catch(() => undefined);
     };
   }, [token, mustChange, client]);

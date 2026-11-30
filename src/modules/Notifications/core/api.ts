@@ -28,6 +28,7 @@ export const NOTIFICATION_TYPE_KEYS: Record<number, string> = {
   7: "notif_model_not_approved",
   8: "notif_credits_added",
   9: "notif_subscription_expiring",
+  10: "notif_pager_not_collected",
 };
 
 export const listNotifications = (params?: DataParams) => http.get<IPagedResponse<INotification>>("notifications", { params });
@@ -44,6 +45,7 @@ export const markAllRead = () => http.post<void>("notifications/read-all");
  */
 export const notificationTarget = (n: INotification): string | null => {
   if (n.type === 4) return null;
+  if (n.type === 10) return "/dashboard/pager";
   if (n.batchId) return `/dashboard/generation/jobs?batchId=${encodeURIComponent(n.batchId)}`;
   if (n.menuItemId) return `/dashboard/menu/items/${encodeURIComponent(n.menuItemId)}`;
   if (n.jobId) return `/dashboard/generation/jobs`;

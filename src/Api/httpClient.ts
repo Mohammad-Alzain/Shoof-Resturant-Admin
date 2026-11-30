@@ -14,6 +14,8 @@ declare module "axios" {
     skipAuthRefresh?: boolean;
     /** Do not show the automatic error toast (the caller renders the error itself). */
     silent?: boolean;
+    /** A 403 from this call is its answer (a feature not in the subscription): no token refresh for it. */
+    plain403?: boolean;
   }
 }
 
@@ -202,7 +204,7 @@ httpClient.interceptors.response.use(
     // A plain 403 (no error code) can also mean the access token went stale without the server saying 401. Try one refresh
     // when the token is not brand new; if the refresh token is refused, the session is over. A genuine refusal (a missing
     // permission) comes back again after the refresh and is handled below as usual.
-    if (status === 403 && config && !config.skipAuthRefresh && !config._retried && !String(error.response?.headers?.["x-error-code"] ?? "") && !SESSIONLESS.test(config.url ?? "")) {
+    if (status === 403 && config && !config.plain403 && !config.skipAuthRefresh && !config._retried && !String(error.response?.headers?.["x-error-code"] ?? "") && !SESSIONLESS.test(config.url ?? "")) {
       const auth = useAuthStore.getState().auth;
       const issued = Math.max((tokenTimes(auth?.token).iat ?? 0) * 1000, lastRefreshAt);
       if (auth?.refreshToken && Date.now() - issued > FRESH_MS) {

@@ -4,7 +4,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { LayoutGroup, motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ChevronDown, Layers, Sparkles, Store, Users, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { BellRing, ChevronDown, Layers, Sparkles, Store, Users, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import {
   SidebarMenu,
   SidebarMenuButton,
@@ -27,6 +27,7 @@ const GROUP_HUES: Record<string, string> = {
   nav_menu: "var(--rail-menu)",
   nav_generation: "var(--rail-ai)",
   nav_restaurant: "var(--rail-restaurant)",
+  nav_pager: "var(--rail-ai)",
   nav_team: "var(--rail-team)",
 };
 
@@ -35,6 +36,7 @@ const GROUP_ICONS: Record<string, LucideIcon> = {
   nav_menu: UtensilsCrossed,
   nav_generation: Sparkles,
   nav_restaurant: Store,
+  nav_pager: BellRing,
   nav_team: Users,
 };
 

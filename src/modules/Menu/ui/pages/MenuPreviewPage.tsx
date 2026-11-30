@@ -12,7 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { isSafeUrl } from "@/helpers/url";
 import { apiBaseUrl } from "@/modules/Auth/core/tenant";
-import { formatPrice, useCurrencies } from "@/modules/shared/core/lookups";
+import { useCurrencies } from "@/modules/shared/core/lookups";
+import { PriceTag } from "../components/PriceTag";
 import { useCurrentRestaurant } from "@/modules/shared/core/restaurant";
 import { DEFAULT_THEME, PLATFORMS, type IQr, type ISocialLink, type ITheme } from "@/modules/Restaurant/core/api";
 import { primaryImage, useItemIngredients, type ICategory, type IItem } from "../../core/api";
@@ -86,7 +87,7 @@ function Segmented<V extends string | number>({ value, onChange, options, label 
 }
 
 /** A dish opened on the phone: photos, the 3D model when there is one, description, price and ingredients. */
-function DishSheet({ item, th, lang, price, onClose }: { item: IItem; th: Partial<ITheme>; lang: Lang; price: string; onClose: () => void }) {
+function DishSheet({ item, th, lang, price, onClose }: { item: IItem; th: Partial<ITheme>; lang: Lang; price: React.ReactNode; onClose: () => void }) {
   const { t } = useTranslation();
   const ings = useItemIngredients(item.id);
   const photos = [...(item.images ?? [])].sort((a, b) => a.displayOrder - b.displayOrder).filter((p) => isSafeUrl(p.url));
@@ -163,7 +164,7 @@ function DishSheet({ item, th, lang, price, onClose }: { item: IItem; th: Partia
  * The phone: the restaurant's menu drawn with its active theme (header, category / sub-category / dish colours and fonts,
  * logo position, background), in the guest's language, from the live data. Tapping a dish opens it as the guest would.
  */
-function Phone({ sections, th, lang, name, logo, social, priceOf, loading }: { sections: Section[]; th: Partial<ITheme>; lang: Lang; name: string; logo?: string | null; social: ISocialLink[]; priceOf: (i: IItem) => string; loading: boolean }) {
+function Phone({ sections, th, lang, name, logo, social, priceOf, loading }: { sections: Section[]; th: Partial<ITheme>; lang: Lang; name: string; logo?: string | null; social: ISocialLink[]; priceOf: (i: IItem) => React.ReactNode; loading: boolean }) {
   const { t } = useTranslation();
   const scroller = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<IItem | null>(null);
@@ -316,7 +317,7 @@ export default function MenuPreviewPage() {
   const th: Partial<ITheme> = activeTheme ?? { ...DEFAULT_THEME, ...(mode === 1 ? { menuBackgroundColor: "#1A1311", categoryBackgroundColor: "#3A2229", categoryTextColor: "#FBF5E9", subCategoryBackgroundColor: "#2B211F", subCategoryTextColor: "#F3E9DC", itemBackgroundColor: "#251B19", itemTextColor: "#F3E9DC", headerBackgroundColor: "#140D0C" } : {}) };
   const sections = useMemo(() => buildTree(menu.data?.cats ?? [], menu.data?.items ?? [], showHidden), [menu.data, showHidden]);
   const curOf = useMemo(() => new Map((currencies.data ?? []).map((c) => [c.id, c])), [currencies.data]);
-  const priceOf = (i: IItem) => formatPrice(i.price, curOf.get(i.currencyId), lang);
+  const priceOf = (i: IItem) => <PriceTag price={i.price} discount={i.activeDiscount} currency={curOf.get(i.currencyId)} lang={lang} />;
 
   const general = qrs.data?.find((q) => !q.tableId);
   const url = liveUrl(general, rid);

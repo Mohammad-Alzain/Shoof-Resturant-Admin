@@ -7,7 +7,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Box, EyeOff, Image as ImageIcon, ImagePlus, Loader2, Plus, RefreshCw, Rotate3d, Search, Smartphone, Sparkles, Trash2, Wheat, WandSparkles, XCircle } from "lucide-react";
+import { ArrowLeft, BadgePercent, Box, EyeOff, Image as ImageIcon, ImagePlus, Loader2, Plus, RefreshCw, Rotate3d, Search, Smartphone, Sparkles, Trash2, Wheat, WandSparkles, XCircle } from "lucide-react";
 import { LangSwitch, type Lang } from "@/components/common/LangSwitch";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -25,7 +25,7 @@ import { getDirection } from "@/Translation/i18n";
 import { cn } from "@/lib/utils";
 import { strOrNull } from "@/helpers/body";
 import { http } from "@/Api/httpClient";
-import { fetchAll, formatPrice, getBilingual, useCurrencies } from "@/modules/shared/core/lookups";
+import { fetchAll, getBilingual, useCurrencies } from "@/modules/shared/core/lookups";
 import { EmptyState, FilePickButton, JobBadge, QuotaStrip } from "@/modules/shared/ui/parts";
 import { JobKind, JobStatus, ModelSource, remainingCap, useGenerate, useQuota, type IJob } from "@/modules/Generation/core/api";
 import { SOURCE_LABEL, SourceSelect } from "@/modules/Generation/ui/components/SourceSelect";
@@ -48,12 +48,15 @@ import {
   type IIngredient,
   type IItem,
 } from "../../core/api";
+import { DiscountsTab } from "../components/DiscountsTab";
+import { PriceTag } from "../components/PriceTag";
 
-type Tab = "details" | "photos" | "ingredients" | "model";
+type Tab = "details" | "photos" | "ingredients" | "discounts" | "model";
 const TABS: { id: Tab; icon: React.ComponentType<{ className?: string }>; label: string }[] = [
   { id: "details", icon: Sparkles, label: "tab_details" },
   { id: "photos", icon: ImageIcon, label: "tab_photos" },
   { id: "ingredients", icon: Wheat, label: "tab_ingredients" },
+  { id: "discounts", icon: BadgePercent, label: "tab_discounts" },
   { id: "model", icon: Box, label: "tab_model" },
 ];
 
@@ -117,7 +120,7 @@ export default function ItemEditorPage() {
                   <p className="text-sm text-muted-foreground">{it.menuCategoryName}</p>
                   <h1 className="mt-0.5 truncate font-display text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">{it.name}</h1>
                   <div className="mt-3 flex flex-wrap items-center gap-2 whitespace-nowrap">
-                    <span className="rounded-full bg-[#fbf5e9] px-3 py-1 text-sm font-semibold tabular-nums text-[#261c1a] shadow-sm ring-1 ring-border"><bdi>{formatPrice(it.price, cur, i18n.language)}</bdi></span>
+                    <span className="rounded-full bg-[#fbf5e9] px-3 py-1 text-sm font-semibold tabular-nums text-[#261c1a] shadow-sm ring-1 ring-border"><PriceTag price={it.price} discount={it.activeDiscount} currency={cur} lang={i18n.language} /></span>
                     <Badge variant={it.isActive ? "success" : "secondary"} appearance="light" size="md">{it.isActive ? t("visible_to_guests") : t("hidden_from_guests")}</Badge>
                     <Badge variant={has3d ? "success" : "warning"} appearance="light" size="md" className="gap-1">
                       <Box className="size-3.5" />
@@ -155,6 +158,7 @@ export default function ItemEditorPage() {
       {it && tab === "details" && <DetailsTab item={it} />}
       {it && tab === "photos" && <PhotosTab item={it} />}
       {it && tab === "ingredients" && <IngredientsTab item={it} />}
+      {it && tab === "discounts" && <DiscountsTab item={it} />}
       {it && tab === "model" && <ModelTab item={it} />}
     </section>
   );
@@ -206,7 +210,7 @@ function GuestPreview({ item, live }: { item: IItem; live: LiveItem }) {
           <div className="flex items-start justify-between gap-3">
             <p className={cn("min-w-0 font-display text-lg font-semibold leading-snug text-foreground", !name && "text-muted-foreground")}>{name || t("name")}</p>
             <p dir="ltr" className="shrink-0 font-display text-base font-semibold text-foreground">
-              {live.price !== undefined && live.price !== "" ? formatPrice(Number(live.price), currency, lang) : "—"}
+              {live.price !== undefined && live.price !== "" ? <PriceTag price={Number(live.price)} discount={item.activeDiscount} currency={currency} lang={lang} /> : "—"}
             </p>
           </div>
           {description ? <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">{description}</p> : null}

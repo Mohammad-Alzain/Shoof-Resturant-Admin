@@ -52,6 +52,8 @@ export interface IItem {
   displayOrder: number;
   images: IItemImage[];
   /** The item's active 3D model. Filled on GET only: create / edit replies return null (guide §4). */
+  /** The discount running now; `price` stays the full price. */
+  activeDiscount?: { id: string; discountType: number; discountAmount: number; fromDate: string; toDate: string } | null;
   activeModel?: { id: string; glbUrl: string; usdzUrl?: string | null; thumbnailUrl?: string | null; sourceType: number; creationDateTime?: string } | null;
 }
 export interface IItemBody {

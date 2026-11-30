@@ -2,6 +2,7 @@ import React, { lazy } from "react";
 import { JSX } from "react/jsx-runtime";
 import {
   Bell,
+  BellRing,
   FolderTree,
   LayoutDashboard,
   Palette,
@@ -80,6 +81,7 @@ export const routes: RouteI[] = [
   item({ href: "/menu/preview", permission: "MenuItems.View", path: "menu/preview", title: "menu_preview", icon: Smartphone, Component: lazyRetry(() => import("@/modules/Menu/ui/pages/MenuPreviewPage")) }),
   item({ href: "/generation/jobs", permission: "ModelGenerationJobs.View", path: "generation/jobs", title: "generation_jobs", titleOfGroup: "nav_generation", icon: Sparkles, Component: lazyRetry(() => import("@/modules/Generation/ui/pages/JobsPage")) }),
   item({ href: "/generation/bulk", permission: "ModelGenerationJobs.Add", path: "generation/bulk", title: "bulk_generation", icon: Layers, Component: lazyRetry(() => import("@/modules/Generation/ui/pages/BulkPage")) }),
+  item({ href: "/pager", permission: "Pager.View", path: "pager", title: "pager", titleOfGroup: "nav_pager", icon: BellRing, Component: lazyRetry(() => import("@/modules/Pager/ui/pages/PagerPage")) }),
   item({ href: "/restaurant/profile", permission: "Restaurants.View", path: "restaurant/profile", title: "restaurant_profile", titleOfGroup: "nav_restaurant", icon: Store, Component: lazyRetry(() => import("@/modules/Restaurant/ui/pages/RestaurantProfilePage")) }),
   item({ href: "/restaurant/themes", permission: "MenuThemes.View", path: "restaurant/themes", title: "themes", icon: Palette, Component: lazyRetry(() => import("@/modules/Restaurant/ui/pages/ThemesPage")) }),
   item({ href: "/restaurant/social", permission: "RestaurantSocialLinks.View", path: "restaurant/social", title: "social_links", icon: Share2, Component: lazyRetry(() => import("@/modules/Restaurant/ui/pages/SocialPage")) }),

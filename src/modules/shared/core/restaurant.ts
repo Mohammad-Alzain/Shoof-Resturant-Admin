@@ -17,6 +17,14 @@ export interface IRestaurant {
   /** Gets the subscription-expiry reminders; empty = they go to the Owner admins. */
   contactEmail?: string | null;
   contactPhone?: string | null;
+  /** Resolved to the request language, like `name`. */
+  description?: string | null;
+  address?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  showOnLandingPage?: boolean;
+  supportedLanguages?: string[];
+  defaultLanguage?: string;
 }
 
 const KEY = "shoof-restaurant-selected";

@@ -12,10 +12,11 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { strOrNull } from "@/helpers/body";
 import { activeFilter } from "@/modules/shared/core/filters";
-import { formatPrice, getBilingual, useCurrencies } from "@/modules/shared/core/lookups";
+import { getBilingual, useCurrencies } from "@/modules/shared/core/lookups";
 import { categoryPicker } from "@/modules/shared/core/pickers";
 import { useCurrentRestaurant } from "@/modules/shared/core/restaurant";
 import { itemsApi, primaryImage, type IItem } from "../../core/api";
+import { PriceTag } from "../components/PriceTag";
 import { setQueryParams } from "@/helpers/query";
 type View = "gallery" | "table";
 const VIEW_KEY = "shoof.items.view";
@@ -151,7 +152,7 @@ export default function ItemsPage() {
                       </span>
                     )}
                     <span dir="ltr" className="absolute bottom-2.5 start-2.5 rounded-full bg-[#fbf5e9] px-2.5 py-0.5 text-sm font-semibold tabular-nums text-[#261c1a] shadow-sm">
-                      {formatPrice(i.price, curOf.get(i.currencyId), i18n.language)}
+                      <PriceTag price={i.price} discount={i.activeDiscount} currency={curOf.get(i.currencyId)} lang={i18n.language} />
                     </span>
                   </Link>
                   <div className="flex flex-1 flex-col gap-3 p-4">
@@ -195,7 +196,7 @@ export default function ItemsPage() {
             );
           },
         },
-        { header: "price", sortKey: "price", access: "price", Cell: (_c, _v, i: IItem) => <span dir="ltr" className="font-semibold tabular-nums">{formatPrice(i.price, curOf.get(i.currencyId), i18n.language)}</span> },
+        { header: "price", sortKey: "price", access: "price", Cell: (_c, _v, i: IItem) => <span dir="ltr" className="font-semibold"><PriceTag price={i.price} discount={i.activeDiscount} currency={curOf.get(i.currencyId)} lang={i18n.language} /></span> },
         {
           header: "model_3d",
           access: "id",

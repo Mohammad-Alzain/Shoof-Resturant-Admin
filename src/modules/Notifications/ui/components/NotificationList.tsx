@@ -5,7 +5,7 @@ import NiceModal, { useModal } from "@ebay/nice-modal-react";
 import { useEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { Bell, Loader2 } from "lucide-react";
+import { Bell, BellRing, Loader2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useMarkRead, useNotificationsInfinite, type NotificationFilter } from "../../core/hooks";
@@ -43,6 +43,7 @@ const KIND: Record<number, { icon: React.ComponentType<{ className?: string }>; 
   7: { icon: XCircle, tone: "bg-destructive/10 text-destructive" },
   8: { icon: Coins, tone: "bg-primary/10 text-primary" },
   9: { icon: CalendarClock, tone: "bg-warning/12 text-warning" },
+  10: { icon: BellRing, tone: "bg-destructive/10 text-destructive" },
 };
 
 /** "Today", "Yesterday" or the date: the list is split by day. */
