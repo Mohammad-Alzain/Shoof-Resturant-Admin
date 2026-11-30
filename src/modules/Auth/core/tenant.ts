@@ -1,5 +1,5 @@
 /**
- * The restaurant code (slug) is the first label of the host name (`pizzahut.shoof.lambdor.com` -> `pizzahut`, a leading
+ * The restaurant code (slug) is the first label of the host name (`pizzahut.shoof.menu` -> `pizzahut`, a leading
  * `www` skipped). On localhost, an IP or a preview host there is none: the login screen asks for it, and the code typed
  * there decides which restaurant's API the whole dashboard talks to (`apiBaseUrl`).
  */

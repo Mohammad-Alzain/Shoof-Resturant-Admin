@@ -19,7 +19,7 @@ npm run build            # dist/ (الواجهة في dist/admin) يُنشر ت�
 | البيئة | من أين المفتاح |
 |---|---|
 | Backend محلي (`dotnet run`، `https://localhost:7221`) | مفتاح التطوير `CHANGE_ME_DEV_ONLY_RESTAURANT_API_KEY` من `appsettings.Development.json` |
-| الخادم المنشور (`*.shoof.lambdor.com`) | مفتاح الإنتاج من إعدادات الخادم (`ApiKeys:Clients` → `Restaurant`)، يُطلب من فريق الـBackend |
+| الخادم المنشور (`*.shoof.menu`) | مفتاح الإنتاج من إعدادات الخادم (`ApiKeys:Clients` → `Restaurant`)، يُطلب من فريق الـBackend |
 
 - **المفتاح مطلوب في كل طلب حتى قبل تسجيل الدخول** (`auth/login` و`refresh` و`revoke` وطلبات كلمة المرور). المفتاح الخاطئ يرجع
   `401`/`403` برأس `X-Error-Code: InvalidApiKey`، فتعرض الواجهة رسالة المفتاح بدل «كلمة المرور خاطئة». لا يوجد أي استدعاء بلا اعتماد.
@@ -32,14 +32,14 @@ npm run build            # dist/ (الواجهة في dist/admin) يُنشر ت�
 
 ## العنوان ورمز المطعم
 
-- عند النشر: `https://{slug}.shoof.lambdor.com/admin/`، والـAPI على نفس الأصل `/backend/api/`، ورمز المطعم من اسم المضيف.
+- عند النشر: `https://{slug}.shoof.menu/admin/`، والـAPI على نفس الأصل `/backend/api/`، ورمز المطعم من اسم المضيف.
 - على localhost أو أي مضيف بلا رمز (ومنه Netlify): يأتي الرمز من رابط الدخول أو من حقل «رمز المطعم»، فيصبح الـAPI `https://{slug}.{VITE_API_BASE_DOMAIN}/backend/api/`
   للوحة كلها (الطلبات وتجديد التوكن وقناة الإشعارات). النطاق ثابت في الإعدادات والرمز يُتحقق منه، فلا يصل التوكن لخادم آخر.
-- **Netlify:** `netlify.toml` يضبط `VITE_API_BASE_DOMAIN=shoof.lambdor.com` ولا يمرّر `/backend` (الممرّر لا يصل إلا لمطعم واحد). يلزم أن
+- **Netlify:** `netlify.toml` يضبط `VITE_API_BASE_DOMAIN=shoof.menu` ولا يمرّر `/backend` (الممرّر لا يصل إلا لمطعم واحد). يلزم أن
   يسمح CORS الخادم بنطاق الموقع، وأن يُضبط مفتاح الإنتاج `VITE_APP_API_KEY` في واجهة Netlify ثم يُعاد النشر. رابط الدخول:
   `https://{الموقع}.netlify.app/admin/login?slug={slug}`.
 - **رمز المطعم:** يرسل المطعم لموظفيه رابطاً مثل `https://{التطبيق}/admin/login?slug=pizzahut` (يقبل أيضاً `tenant` و`tenantSlug`
-  و`restaurant` و`code`). تقرأ الواجهة الرمز عند الفتح وتحفظه في هذا المتصفح. على نطاق المطعم نفسه (`pizzahut.shoof.lambdor.com`)
+  و`restaurant` و`code`). تقرأ الواجهة الرمز عند الفتح وتحفظه في هذا المتصفح. على نطاق المطعم نفسه (`pizzahut.shoof.menu`)
   يؤخذ الرمز من النطاق. إن لم يُعرف الرمز من النطاق ولا من الرابط ولا من دخول سابق، يظهر حقل «رمز المطعم» في الدخول وفي «نسيت
   كلمة المرور»، ويُحفظ بعد دخول ناجح. الرمز المعروف لا يُعرض، ورابط «مطعم آخر؟» يُظهر الحقل فارغاً. الرمز يُقبل بصيغته الصحيحة فقط
   (أحرف صغيرة وأرقام وشرطات) ويختار مضيفاً تحت النطاق المضبوط في الإعدادات حصراً. في وضع التطوير فقط يقوم `VITE_DEV_SLUG` مقام الرابط.

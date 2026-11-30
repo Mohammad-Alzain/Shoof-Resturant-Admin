@@ -10,9 +10,9 @@
   NODE_VERSION = "22"
   VITE_BASE_URL = "/backend/api/"
   # This host carries no restaurant code, so the app calls the restaurant's own API directly, chosen by the code in the
-  # sign-in link: https://{slug}.shoof.lambdor.com/backend/api/. The build adds those hosts to the CSP connect-src, and
+  # sign-in link: https://{slug}.shoof.menu/backend/api/. The build adds those hosts to the CSP connect-src, and
   # the API must allow this site's origin (CORS). There is deliberately no /backend proxy: it could only reach one restaurant.
-  VITE_API_BASE_DOMAIN = "shoof.lambdor.com"
+  VITE_API_BASE_DOMAIN = "shoof.menu"
   VITE_APP_I18N_CONFIG_KEY = "shoof-restaurant-i18n"
   # Set VITE_APP_API_KEY in the Netlify UI (Site configuration > Environment variables) to the PRODUCTION Restaurant key,
   # then redeploy. It is not committed. The dev placeholder is refused by the live API (X-Error-Code: InvalidApiKey).

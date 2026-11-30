@@ -35,7 +35,7 @@ export default defineConfig(({ mode }) => {
   // With VITE_API_BASE_DOMAIN the API host follows the restaurant code typed at login: allow that domain's restaurant hosts.
   const apiDomain = (env.VITE_API_BASE_DOMAIN || "").trim().replace(/^\.+|\/+$/g, "");
   const restaurantHosts = apiDomain ? [`https://*.${apiDomain}`, `wss://*.${apiDomain}`] : [];
-  const csp = buildCsp([...originsOf(env.VITE_BASE_URL, env.VITE_HUB_URL, env.VITE_UPLOAD_URL, env.VITE_SHARED_ASSETS_ORIGIN || "https://shared.shoof.lambdor.com"), ...restaurantHosts]);
+  const csp = buildCsp([...originsOf(env.VITE_BASE_URL, env.VITE_HUB_URL, env.VITE_UPLOAD_URL, env.VITE_SHARED_ASSETS_ORIGIN || "https://shared.shoof.menu"), ...restaurantHosts]);
   const devApiOrigin = (env.VITE_DEV_API_ORIGIN || process.env.VITE_DEV_API_ORIGIN || "https://localhost:7221").replace(/\/+$/, "");
   // localhost or a bare IP: the backend runs on a developer machine with its Development settings (and dev API key)
   const isLocalApi = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|(\d+\.){3}\d+)$/.test(new URL(devApiOrigin).hostname);
