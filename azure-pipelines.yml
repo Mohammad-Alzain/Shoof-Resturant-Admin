@@ -1,49 +1,70 @@
 # Builds the restaurant dashboard and publishes it to https://{slug}.shoof.menu/admin/ on the Shoof server.
+# Every push to main deploys; each deploy is recorded on the Azure environment "shoof-production".
 #
-# One-time setup (Pipelines > this pipeline > Edit > Variables):
-#   DEPLOY_PATH       the IIS folder behind /admin, e.g. the server's Restaurant\Dashboard folder
-#   VITE_APP_API_KEY  the "Restaurant" client key (tick "Keep this value secret")
+# One-time setup in Azure DevOps:
+#   1. Pipelines > Library > + Variable group, named  shoof-restaurant  with:
+#        DEPLOY_PATH       the IIS folder behind /admin, e.g. the server's Restaurant\Dashboard folder
+#        VITE_APP_API_KEY  the "Restaurant" client key (click the lock to keep it secret)
+#   2. Pipelines > Environments > New environment named  shoof-production  (resource: None), if it does not exist yet.
+#      Add an approval there if a deploy should wait for someone to confirm it.
+#   3. Create the pipeline from this file; on its first run allow it to use the group and the environment.
 # The agent must be a self-hosted one on the Windows server that hosts the sites (pool "Default" unless renamed below).
-# Vite bakes the VITE_* values into the files at build time, so changing a variable needs a new run.
+# Vite bakes the VITE_* values into the files at build time, so changing a value needs a new run.
 
 trigger:
   branches:
     include: [main]
 pr: none
 
-pool:
-  name: Default
-  demands:
-    - Agent.OS -equals Windows_NT
+variables:
+  - group: shoof-restaurant
 
-steps:
-  - task: NodeTool@0
-    displayName: Use Node 22
-    inputs:
-      versionSpec: '22.x'
+stages:
+  - stage: Deploy
+    displayName: Build and publish
+    jobs:
+      - deployment: Publish
+        displayName: Publish the dashboard
+        environment: shoof-production
+        pool:
+          name: Default
+          demands:
+            - Agent.OS -equals Windows_NT
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                # A deployment job does not fetch the code by itself.
+                - checkout: self
+                  clean: 'true'
 
-  - script: npm ci --no-audit --no-fund
-    displayName: Install packages
+                - task: NodeTool@0
+                  displayName: Use Node 22
+                  inputs:
+                    versionSpec: '22.x'
 
-  # An unset variable reaches the build as its own name, and would be baked into the site: stop first.
-  - powershell: |
-      if ([string]::IsNullOrWhiteSpace($env:KEY) -or $env:KEY -like '$(*') { throw 'VITE_APP_API_KEY is not set: add it under Pipelines > Edit > Variables.' }
-    displayName: Check the API key is set
-    env:
-      KEY: $(VITE_APP_API_KEY)
+                - script: npm ci --no-audit --no-fund
+                  displayName: Install packages
 
-  - script: npm run build
-    displayName: Build (type check + bundle)
-    env:
-      # Same origin as the site: https://{slug}.shoof.menu/backend/api/. No restaurant code is baked in.
-      VITE_BASE_URL: /backend/api/
-      VITE_API_BASE_DOMAIN: shoof.menu
-      VITE_APP_I18N_CONFIG_KEY: shoof-restaurant-i18n
-      # Secret variables are not passed on by themselves: map the key in explicitly.
-      VITE_APP_API_KEY: $(VITE_APP_API_KEY)
+                # An unset variable reaches the build as its own name, and would be baked into the site: stop first.
+                - powershell: |
+                    if ([string]::IsNullOrWhiteSpace($env:KEY) -or $env:KEY -like '$(*') { throw 'VITE_APP_API_KEY is not set: add it to the variable group shoof-restaurant.' }
+                  displayName: Check the API key is set
+                  env:
+                    KEY: $(VITE_APP_API_KEY)
 
-  # The build lands in dist/admin (base path /admin/): publish its contents, which include web.config.
-  - powershell: ./deploy/publish.ps1 -Source "$(Build.SourcesDirectory)\dist\admin" -Target $env:DEPLOY_PATH
-    displayName: Publish to IIS
-    env:
-      DEPLOY_PATH: $(DEPLOY_PATH)
+                - script: npm run build
+                  displayName: Build (type check + bundle)
+                  env:
+                    # Same origin as the site: https://{slug}.shoof.menu/backend/api/. No restaurant code is baked in.
+                    VITE_BASE_URL: /backend/api/
+                    VITE_API_BASE_DOMAIN: shoof.menu
+                    VITE_APP_I18N_CONFIG_KEY: shoof-restaurant-i18n
+                    # Secret variables are not passed on by themselves: map the key in explicitly.
+                    VITE_APP_API_KEY: $(VITE_APP_API_KEY)
+
+                # The build lands in dist/admin (base path /admin/): publish its contents, which include web.config.
+                - powershell: ./deploy/publish.ps1 -Source "$(Build.SourcesDirectory)\dist\admin" -Target $env:DEPLOY_PATH
+                  displayName: Publish to IIS
+                  env:
+                    DEPLOY_PATH: $(DEPLOY_PATH)
